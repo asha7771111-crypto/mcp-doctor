@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -7,8 +8,10 @@ import {
   auditConfigs,
   calculateHealthScore,
   estimateTokens,
+  fixConfigFile,
   formatTerminalReport,
   loadConfigFile,
+  probeHttpServer,
   probeStdioServer,
   runDoctor,
   stripJsonComments,
@@ -154,4 +157,111 @@ test('parseArgs and estimateTokens handle CLI flags and token estimates', () => 
 
   assert.equal(estimateTokens(''), 0);
   assert.equal(estimateTokens('12345678'), 2);
+});
+
+test('probeHttpServer handshakes with a local Streamable HTTP MCP server', async () => {
+  const server = http.createServer((req, res) => {
+    let body = '';
+    req.on('data', (chunk) => {
+      body += chunk.toString();
+    });
+    req.on('end', () => {
+      const msg = JSON.parse(body);
+      res.setHeader('content-type', 'application/json');
+      if (msg.method === 'initialize') {
+        res.setHeader('mcp-session-id', 'sess-123');
+        res.end(
+          JSON.stringify({
+            jsonrpc: '2.0',
+            id: msg.id,
+            result: { protocolVersion: '2024-11-05', capabilities: { tools: {} } },
+          }),
+        );
+      } else if (msg.method === 'tools/list') {
+        res.end(
+          JSON.stringify({
+            jsonrpc: '2.0',
+            id: msg.id,
+            result: {
+              tools: [
+                {
+                  name: 'remote_query',
+                  description: 'Execute a read-only SQL query over HTTP',
+                  inputSchema: { type: 'object', properties: { sql: { type: 'string' } } },
+                },
+              ],
+            },
+          }),
+        );
+      }
+    });
+  });
+
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const address = server.address();
+  const port = typeof address === 'object' && address ? address.port : 0;
+
+  try {
+    const result = await probeHttpServer(
+      {
+        name: 'remote-http',
+        sourceFile: 'test.json',
+        client: 'Test',
+        transport: 'http',
+        url: `http://127.0.0.1:${port}/mcp`,
+        raw: {},
+      },
+      3000,
+    );
+    assert.equal(result.status, 'ok');
+    assert.equal(result.toolCount, 1);
+    assert.equal(result.heaviestTools?.[0]?.name, 'remote_query');
+    assert.ok((result.estimatedTokens ?? 0) > 15);
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});
+
+test('fixConfigFile safely redacts secrets, upgrades http URLs, and creates a backup', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mcp-doctor-fix-'));
+  const cfgPath = path.join(tmpDir, 'mcp.json');
+  fs.writeFileSync(
+    cfgPath,
+    JSON.stringify(
+      {
+        mcpServers: {
+          github: {
+            command: 'npx',
+            args: ['-y', '@modelcontextprotocol/server-github@0.6.2'],
+            env: {
+              GITHUB_TOKEN: 'ghp_1234567890abcdefghijklmnop',
+            },
+          },
+          remote: {
+            url: 'http://mcp.example.com/v1',
+            headers: {
+              Authorization: 'Bearer sk-proj-1234567890abcdefghijklmnop',
+            },
+          },
+        },
+      },
+      null,
+      2,
+    ),
+  );
+
+  const dry = fixConfigFile(cfgPath, { dryRun: true });
+  assert.equal(dry.written, false);
+  assert.equal(dry.actions.length, 3);
+
+  const applied = fixConfigFile(cfgPath);
+  assert.equal(applied.written, true);
+  assert.ok(applied.backupPath && fs.existsSync(applied.backupPath));
+
+  const updated = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+  assert.equal(updated.mcpServers.github.env.GITHUB_TOKEN, '${GITHUB_TOKEN}');
+  assert.equal(updated.mcpServers.remote.url, 'https://mcp.example.com/v1');
+  assert.equal(updated.mcpServers.remote.headers.Authorization, 'Bearer ${AUTHORIZATION}');
+
+  fs.rmSync(tmpDir, { recursive: true, force: true });
 });

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-import { formatTerminalReport, runDoctor, SEVERITY_RANK } from './index.js';
+import { discoverConfigs, fixConfigFile, formatTerminalReport, runDoctor, SEVERITY_RANK } from './index.js';
 import type { CliOptions, Severity } from './types.js';
 
-const VERSION = '0.1.0';
+const VERSION = '0.2.0';
 
 const HELP_TEXT = `
 mcp-doctor v${VERSION}
@@ -13,8 +13,10 @@ USAGE
 
 OPTIONS
   -c, --config <path>     Audit a specific MCP JSON config file (repeatable)
-  -p, --probe             Launch stdio MCP servers to measure latency & tool token cost
+  -p, --probe             Probe stdio & Streamable HTTP servers for latency and token cost
       --timeout <ms>      Timeout per server probe in ms (default: 5000)
+      --fix               Safely auto-fix hardcoded secrets (→ \${ENV_VAR}) and http:// URLs (writes .bak)
+      --dry-run           Preview --fix changes without modifying files
       --json              Output machine-readable JSON report
       --fail-on <level>   Exit with code 1 if findings >= level (critical|high|medium|low)
       --demo              Run with realistic sample data to preview the report
@@ -26,6 +28,7 @@ EXAMPLES
   mcp-doctor
   mcp-doctor --demo
   mcp-doctor --config ./.mcp.json --probe
+  mcp-doctor --config ./.mcp.json --fix --dry-run
   mcp-doctor --config ./.mcp.json --fail-on high --json
 `.trim();
 
@@ -36,6 +39,8 @@ export function parseArgs(argv: string[]): CliOptions {
     configs: [],
     probe: false,
     probeTimeoutMs: 5000,
+    fix: false,
+    dryRun: false,
     json: false,
     demo: false,
     noColor: Boolean(process.env.NO_COLOR),
@@ -57,6 +62,12 @@ export function parseArgs(argv: string[]): CliOptions {
       case '-p':
       case '--probe':
         opts.probe = true;
+        break;
+      case '--fix':
+        opts.fix = true;
+        break;
+      case '--dry-run':
+        opts.dryRun = true;
         break;
       case '--json':
         opts.json = true;
@@ -122,6 +133,37 @@ async function main(): Promise<void> {
 
   if (opts.version) {
     console.log(VERSION);
+    return;
+  }
+
+  if (opts.fix) {
+    const targets = discoverConfigs(opts.configs).filter((c) => c.exists && !c.parseError);
+    const results = targets.map((c) => fixConfigFile(c.filePath, { dryRun: opts.dryRun }));
+    if (opts.json) {
+      console.log(JSON.stringify(results, null, 2));
+      return;
+    }
+    const totalActions = results.reduce((sum, r) => sum + r.actions.length, 0);
+    if (totalActions === 0) {
+      console.log('No auto-fixable issues found.');
+      return;
+    }
+    for (const r of results) {
+      if (r.actions.length === 0) continue;
+      console.log(`\n${opts.dryRun ? '[DRY RUN] ' : ''}${r.filePath}${r.backupPath ? ` (backup: ${r.backupPath})` : ''}`);
+      for (const a of r.actions) {
+        console.log(`  • [${a.serverName}] ${a.field}: ${a.description}`);
+      }
+    }
+    const envVars = Array.from(
+      new Set(results.flatMap((r) => r.actions.map((a) => a.envVarName).filter(Boolean))),
+    );
+    if (envVars.length > 0) {
+      console.log('\nMake sure these environment variables are exported in your shell:');
+      for (const v of envVars) {
+        console.log(`  export ${v}="..."`);
+      }
+    }
     return;
   }
 

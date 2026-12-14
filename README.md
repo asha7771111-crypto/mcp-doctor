@@ -30,8 +30,14 @@ npx mcp-doctor --demo
 # Auto-discover and statically audit all MCP configs on your machine (safe, offline)
 npx mcp-doctor
 
-# Audit a specific config file and live-probe stdio servers for latency & token usage
+# Audit a specific config file and live-probe stdio & Streamable HTTP servers
 npx mcp-doctor --config ./.mcp.json --probe
+
+# Preview safe auto-fixes (redact hardcoded secrets → ${ENV_VAR}, upgrade http:// → https://)
+npx mcp-doctor --config ./.mcp.json --fix --dry-run
+
+# Apply auto-fixes (automatically creates a .bak backup)
+npx mcp-doctor --config ./.mcp.json --fix
 
 # Use as a CI gate (exit code 1 if any high/critical findings exist)
 npx mcp-doctor --config ./.mcp.json --fail-on high --json

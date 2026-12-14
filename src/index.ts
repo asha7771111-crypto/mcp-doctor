@@ -1,7 +1,8 @@
 import { auditConfigs, calculateHealthScore, SEVERITY_RANK } from './auditor.js';
 import { buildDemoData } from './demo.js';
 import { discoverConfigs, loadConfigFile, parseMcpConfigObject, stripJsonComments } from './discovery.js';
-import { estimateTokens, probeStdioServer } from './probe.js';
+import { fixConfigFile, type FixAction, type FixResult } from './fixer.js';
+import { estimateTokens, probeHttpServer, probeServer, probeStdioServer } from './probe.js';
 import { formatTerminalReport } from './reporter.js';
 import type { AuditFinding, DoctorReport, ProbeResult, Severity } from './types.js';
 
@@ -10,14 +11,18 @@ export {
   calculateHealthScore,
   discoverConfigs,
   estimateTokens,
+  fixConfigFile,
   formatTerminalReport,
   loadConfigFile,
   parseMcpConfigObject,
+  probeHttpServer,
+  probeServer,
   probeStdioServer,
   SEVERITY_RANK,
   stripJsonComments,
 };
 
+export type { FixAction, FixResult };
 export type * from './types.js';
 
 export interface RunDoctorOptions {
@@ -47,7 +52,7 @@ export async function runDoctor(options: RunDoctorOptions = {}): Promise<DoctorR
       mode = 'probe';
       const allServers = configs.flatMap((c) => c.servers);
       probes = await Promise.all(
-        allServers.map((s) => probeStdioServer(s, options.probeTimeoutMs ?? 5000)),
+        allServers.map((s) => probeServer(s, options.probeTimeoutMs ?? 5000)),
       );
     }
   }

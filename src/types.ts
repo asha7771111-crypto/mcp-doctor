@@ -70,6 +70,8 @@ export interface CliOptions {
   configs: string[];
   probe: boolean;
   probeTimeoutMs: number;
+  fix: boolean;
+  dryRun: boolean;
   json: boolean;
   demo: boolean;
   noColor: boolean;
