@@ -1,0 +1,157 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import {
+  auditConfigs,
+  calculateHealthScore,
+  estimateTokens,
+  formatTerminalReport,
+  loadConfigFile,
+  probeStdioServer,
+  runDoctor,
+  stripJsonComments,
+} from '../index.js';
+import { parseArgs } from '../cli.js';
+import type { McpServerConfig } from '../types.js';
+
+test('stripJsonComments removes line and block comments without breaking URLs', () => {
+  const input = `{
+    // comment line
+    "url": "https://example.com/mcp", /* inline comment */
+    "name": "demo"
+  }`;
+  const parsed = JSON.parse(stripJsonComments(input));
+  assert.equal(parsed.url, 'https://example.com/mcp');
+  assert.equal(parsed.name, 'demo');
+});
+
+test('auditConfigs flags hardcoded secrets, unpinned npx, broad paths, and http endpoints', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mcp-doctor-test-'));
+  const cfgPath = path.join(tmpDir, 'mcp.json');
+  fs.writeFileSync(
+    cfgPath,
+    JSON.stringify({
+      mcpServers: {
+        leaky: {
+          command: 'npx',
+          args: ['-y', '@modelcontextprotocol/server-github', '/'],
+          env: {
+            GITHUB_PERSONAL_ACCESS_TOKEN: 'ghp_1234567890abcdefghijklmnop',
+          },
+        },
+        insecureHttp: {
+          url: 'http://mcp.remote.example.com/sse',
+        },
+        safeServer: {
+          command: 'npx',
+          args: ['-y', '@modelcontextprotocol/server-memory@0.6.2'],
+          env: {
+            API_KEY: '${MY_API_KEY}',
+          },
+        },
+      },
+    }),
+  );
+
+  const loaded = loadConfigFile(cfgPath, 'Test');
+  assert.equal(loaded.exists, true);
+  assert.equal(loaded.servers.length, 3);
+
+  const findings = auditConfigs([loaded], { skipCommandCheck: true });
+  const ruleIds = new Set(findings.map((f) => f.ruleId));
+
+  assert.ok(ruleIds.has('SEC-001'), 'expected SEC-001 for hardcoded token');
+  assert.ok(ruleIds.has('SEC-002'), 'expected SEC-002 for unpinned npx package');
+  assert.ok(ruleIds.has('SEC-003'), 'expected SEC-003 for root filesystem path');
+  assert.ok(ruleIds.has('SEC-004'), 'expected SEC-004 for plain HTTP remote endpoint');
+
+  // safeServer should produce zero findings
+  const safeFindings = findings.filter((f) => f.serverName === 'safeServer');
+  assert.equal(safeFindings.length, 0);
+
+  const { score, grade } = calculateHealthScore(findings);
+  assert.ok(score < 60);
+  assert.ok(['D', 'F'].includes(grade));
+
+  fs.rmSync(tmpDir, { recursive: true, force: true });
+});
+
+test('probeStdioServer handshakes with a mock stdio MCP server and counts tokens', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mcp-doctor-mock-'));
+  const mockScript = path.join(tmpDir, 'mock-mcp.mjs');
+  fs.writeFileSync(
+    mockScript,
+    `
+import readline from 'node:readline';
+const rl = readline.createInterface({ input: process.stdin });
+rl.on('line', (line) => {
+  if (!line.trim()) return;
+  const msg = JSON.parse(line);
+  if (msg.method === 'initialize') {
+    process.stdout.write(JSON.stringify({
+      jsonrpc: '2.0',
+      id: msg.id,
+      result: { protocolVersion: '2024-11-05', capabilities: { tools: {} }, serverInfo: { name: 'mock', version: '1.0.0' } }
+    }) + '\\n');
+  } else if (msg.method === 'tools/list') {
+    process.stdout.write(JSON.stringify({
+      jsonrpc: '2.0',
+      id: msg.id,
+      result: {
+        tools: [
+          { name: 'search_docs', description: 'Search project documentation by keyword', inputSchema: { type: 'object', properties: { query: { type: 'string' } } } },
+          { name: 'ping', description: 'Health check', inputSchema: { type: 'object', properties: {} } }
+        ]
+      }
+    }) + '\\n');
+  }
+});
+`,
+  );
+
+  const server: McpServerConfig = {
+    name: 'mock-server',
+    sourceFile: 'test.json',
+    client: 'Test',
+    transport: 'stdio',
+    command: process.execPath,
+    args: [mockScript],
+    raw: {},
+  };
+
+  const result = await probeStdioServer(server, 3000);
+  assert.equal(result.status, 'ok');
+  assert.equal(result.toolCount, 2);
+  assert.ok((result.estimatedTokens ?? 0) > 20);
+  assert.equal(result.heaviestTools?.[0]?.name, 'search_docs');
+
+  fs.rmSync(tmpDir, { recursive: true, force: true });
+});
+
+test('runDoctor demo mode produces a complete report and terminal output', async () => {
+  const report = await runDoctor({ demo: true });
+  assert.equal(report.mode, 'demo');
+  assert.equal(report.configsScanned, 2);
+  assert.equal(report.serversFound, 4);
+  assert.ok(report.totalEstimatedTokens > 5000);
+  assert.ok(report.findings.some((f) => f.ruleId === 'TOK-001'));
+
+  const output = formatTerminalReport(report, false);
+  assert.ok(output.includes('mcp-doctor'));
+  assert.ok(output.includes('Health Score'));
+  assert.ok(output.includes('SEC-001'));
+});
+
+test('parseArgs and estimateTokens handle CLI flags and token estimates', () => {
+  const opts = parseArgs(['--config', './.mcp.json', '--probe', '--timeout', '3000', '--fail-on', 'high', '--json']);
+  assert.deepEqual(opts.configs, ['./.mcp.json']);
+  assert.equal(opts.probe, true);
+  assert.equal(opts.probeTimeoutMs, 3000);
+  assert.equal(opts.failOn, 'high');
+  assert.equal(opts.json, true);
+
+  assert.equal(estimateTokens(''), 0);
+  assert.equal(estimateTokens('12345678'), 2);
+});

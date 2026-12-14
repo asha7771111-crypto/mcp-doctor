@@ -1,0 +1,161 @@
+#!/usr/bin/env node
+import { formatTerminalReport, runDoctor, SEVERITY_RANK } from './index.js';
+import type { CliOptions, Severity } from './types.js';
+
+const VERSION = '0.1.0';
+
+const HELP_TEXT = `
+mcp-doctor v${VERSION}
+Diagnose, audit, and optimize your Model Context Protocol (MCP) server configurations.
+
+USAGE
+  mcp-doctor [options]
+
+OPTIONS
+  -c, --config <path>     Audit a specific MCP JSON config file (repeatable)
+  -p, --probe             Launch stdio MCP servers to measure latency & tool token cost
+      --timeout <ms>      Timeout per server probe in ms (default: 5000)
+      --json              Output machine-readable JSON report
+      --fail-on <level>   Exit with code 1 if findings >= level (critical|high|medium|low)
+      --demo              Run with realistic sample data to preview the report
+      --no-color          Disable ANSI colors
+  -v, --version           Print version
+  -h, --help              Show this help message
+
+EXAMPLES
+  mcp-doctor
+  mcp-doctor --demo
+  mcp-doctor --config ./.mcp.json --probe
+  mcp-doctor --config ./.mcp.json --fail-on high --json
+`.trim();
+
+const VALID_SEVERITIES = new Set<Severity>(['critical', 'high', 'medium', 'low', 'info']);
+
+export function parseArgs(argv: string[]): CliOptions {
+  const opts: CliOptions = {
+    configs: [],
+    probe: false,
+    probeTimeoutMs: 5000,
+    json: false,
+    demo: false,
+    noColor: Boolean(process.env.NO_COLOR),
+    help: false,
+    version: false,
+  };
+
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    switch (arg) {
+      case '-h':
+      case '--help':
+        opts.help = true;
+        break;
+      case '-v':
+      case '--version':
+        opts.version = true;
+        break;
+      case '-p':
+      case '--probe':
+        opts.probe = true;
+        break;
+      case '--json':
+        opts.json = true;
+        break;
+      case '--demo':
+        opts.demo = true;
+        break;
+      case '--no-color':
+        opts.noColor = true;
+        break;
+      case '-c':
+      case '--config': {
+        const next = argv[++i];
+        if (!next) {
+          throw new Error('Missing value for --config');
+        }
+        opts.configs.push(next);
+        break;
+      }
+      case '--timeout': {
+        const next = argv[++i];
+        const parsed = Number(next);
+        if (!next || !Number.isFinite(parsed) || parsed <= 0) {
+          throw new Error(`Invalid --timeout value: "${next ?? ''}"`);
+        }
+        opts.probeTimeoutMs = parsed;
+        break;
+      }
+      case '--fail-on': {
+        const next = argv[++i]?.toLowerCase() as Severity | undefined;
+        if (!next || !VALID_SEVERITIES.has(next)) {
+          throw new Error('Invalid --fail-on level. Use: critical, high, medium, or low.');
+        }
+        opts.failOn = next;
+        break;
+      }
+      default:
+        if (arg.startsWith('-')) {
+          throw new Error(`Unknown option: ${arg}`);
+        }
+        opts.configs.push(arg);
+        break;
+    }
+  }
+
+  return opts;
+}
+
+async function main(): Promise<void> {
+  let opts: CliOptions;
+  try {
+    opts = parseArgs(process.argv.slice(2));
+  } catch (err) {
+    console.error(`Error: ${err instanceof Error ? err.message : String(err)}`);
+    console.error('Run "mcp-doctor --help" for usage.');
+    process.exit(2);
+  }
+
+  if (opts.help) {
+    console.log(HELP_TEXT);
+    return;
+  }
+
+  if (opts.version) {
+    console.log(VERSION);
+    return;
+  }
+
+  const report = await runDoctor({
+    configs: opts.configs,
+    probe: opts.probe,
+    probeTimeoutMs: opts.probeTimeoutMs,
+    demo: opts.demo,
+  });
+
+  if (opts.json) {
+    console.log(JSON.stringify(report, null, 2));
+  } else {
+    console.log(formatTerminalReport(report, !opts.noColor && Boolean(process.stdout.isTTY)));
+  }
+
+  if (opts.failOn) {
+    const threshold = SEVERITY_RANK[opts.failOn];
+    const triggered = report.findings.some((f) => SEVERITY_RANK[f.severity] >= threshold);
+    if (triggered) {
+      process.exit(1);
+    }
+  }
+}
+
+const isDirectRun =
+  process.argv[1] &&
+  (process.argv[1].endsWith('cli.js') ||
+    process.argv[1].endsWith('cli.ts') ||
+    process.argv[1].endsWith('mcp-doctor'));
+
+if (isDirectRun) {
+  main().catch((err) => {
+    console.error(err instanceof Error ? err.message : String(err));
+    process.exit(1);
+  });
+}
