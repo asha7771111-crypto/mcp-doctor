@@ -25,22 +25,22 @@ As AI coding agents (**Claude Desktop**, **Claude Code**, **Codex CLI**, **Curso
 
 ```bash
 # Preview a realistic diagnostic report immediately
-npx mcp-doctor --demo
+npx @asha7771111/mcp-doctor --demo
 
 # Auto-discover and statically audit all MCP configs on your machine (safe, offline)
-npx mcp-doctor
+npx @asha7771111/mcp-doctor
 
 # Audit a specific config file and live-probe stdio & Streamable HTTP servers
-npx mcp-doctor --config ./.mcp.json --probe
+npx @asha7771111/mcp-doctor --config ./.mcp.json --probe
 
 # Preview safe auto-fixes (redact hardcoded secrets → ${ENV_VAR}, upgrade http:// → https://)
-npx mcp-doctor --config ./.mcp.json --fix --dry-run
+npx @asha7771111/mcp-doctor --config ./.mcp.json --fix --dry-run
 
 # Apply auto-fixes (automatically creates a .bak backup)
-npx mcp-doctor --config ./.mcp.json --fix
+npx @asha7771111/mcp-doctor --config ./.mcp.json --fix
 
 # Use as a CI gate (exit code 1 if any high/critical findings exist)
-npx mcp-doctor --config ./.mcp.json --fail-on high --json
+npx @asha7771111/mcp-doctor --config ./.mcp.json --fail-on high --json
 ```
 
 ---
@@ -113,7 +113,7 @@ npx mcp-doctor --config ./.mcp.json --fail-on high --json
 
 ```yaml
 - name: Audit MCP configuration
-  run: npx mcp-doctor --config ./.mcp.json --fail-on high
+  run: npx @asha7771111/mcp-doctor --config ./.mcp.json --fail-on high
 ```
 
 ---

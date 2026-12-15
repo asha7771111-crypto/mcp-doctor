@@ -21,16 +21,16 @@
 
 ```bash
 # 立即预览一份完整的示例体检报告
-npx mcp-doctor --demo
+npx @asha7771111/mcp-doctor --demo
 
 # 自动发现并静态体检本机所有常见客户端的 MCP 配置（离线安全，不执行外部命令）
-npx mcp-doctor
+npx @asha7771111/mcp-doctor
 
 # 指定配置文件，并开启实时探活与 Token 占用分析
-npx mcp-doctor --config ./.mcp.json --probe
+npx @asha7771111/mcp-doctor --config ./.mcp.json --probe
 
 # 接入 CI 门禁（出现 high/critical 问题时返回退出码 1）
-npx mcp-doctor --config ./.mcp.json --fail-on high --json
+npx @asha7771111/mcp-doctor --config ./.mcp.json --fail-on high --json
 ```
 
 ---
