@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="440" viewBox="0 0 840 440">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0d1117"/>
+      <stop offset="100%" stop-color="#161b22"/>
+    </linearGradient>
+    <style>
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace; font-size: 13px; }
+      .bold { font-weight: 700; }
+      .dim { fill: #8b949e; }
+      .white { fill: #e6edf3; }
+      .cyan { fill: #58a6ff; }
+      .green { fill: #3fb950; }
+      .yellow { fill: #d29922; }
+      .red { fill: #f85149; }
+      .magenta { fill: #d2a8ff; }
+    </style>
+  </defs>
+
+  <!-- Window Frame -->
+  <rect x="0" y="0" width="840" height="440" rx="12" fill="url(#bg)" stroke="#30363d" stroke-width="1.5"/>
+  <!-- Title Bar -->
+  <rect x="0" y="0" width="840" height="36" rx="12" fill="#161b22"/>
+  <rect x="0" y="24" width="840" height="12" fill="#161b22"/>
+  <line x1="0" y1="36" x2="840" y2="36" stroke="#30363d" stroke-width="1"/>
+  <circle cx="20" cy="18" r="6" fill="#ff5f56"/>
+  <circle cx="40" cy="18" r="6" fill="#ffbd2e"/>
+  <circle cx="60" cy="18" r="6" fill="#27c93f"/>
+  <text x="420" y="22" text-anchor="middle" class="mono dim">npx @asha7771111/mcp-doctor --demo</text>
+
+  <!-- Terminal Output -->
+  <text x="24" y="64" class="mono bold cyan">🩺 mcp-doctor</text>
+  <text x="142" y="64" class="mono dim">— MCP Security, Config &amp; Token Budget Diagnostics (0 runtime deps)</text>
+  <line x1="24" y1="76" x2="816" y2="76" stroke="#30363d" stroke-width="1"/>
+
+  <text x="36" y="100" class="mono white">Health Score :</text>
+  <text x="154" y="100" class="mono bold red">31/100 (Grade F)</text>
+  <text x="302" y="100" class="mono red">██████</text>
+  <text x="350" y="100" class="mono dim">░░░░░░░░░░░░░░</text>
+
+  <text x="36" y="122" class="mono white">Scope        :</text>
+  <text x="154" y="122" class="mono dim">2 config(s) scanned · 4 MCP server(s) found · mode=demo</text>
+
+  <text x="36" y="144" class="mono white">Findings     :</text>
+  <text x="154" y="144" class="mono red">1 critical</text>
+  <text x="242" y="144" class="mono dim">·</text>
+  <text x="256" y="144" class="mono red">2 high</text>
+  <text x="314" y="144" class="mono dim">·</text>
+  <text x="328" y="144" class="mono yellow">2 medium</text>
+  <text x="404" y="144" class="mono dim">·</text>
+  <text x="418" y="144" class="mono cyan">0 low</text>
+
+  <text x="36" y="166" class="mono white">Context Cost :</text>
+  <text x="154" y="166" class="mono bold yellow">~7,520 tokens</text>
+  <text x="268" y="166" class="mono dim">injected per turn by probed MCP tool schemas</text>
+  <line x1="24" y1="180" x2="816" y2="180" stroke="#30363d" stroke-width="1"/>
+
+  <!-- Probe Section -->
+  <text x="24" y="204" class="mono bold white">⚡ Live Probe &amp; Token Footprint (stdio + Streamable HTTP)</text>
+  <text x="36" y="226" class="mono white">• github</text>
+  <text x="114" y="226" class="mono green">OK</text>
+  <text x="138" y="226" class="mono dim">(312ms) — 26 tool(s),</text>
+  <text x="316" y="226" class="mono bold red">~5,420 tokens</text>
+  <text x="428" y="226" class="mono dim">heaviest: create_or_update_file (~460t)</text>
+
+  <text x="36" y="248" class="mono white">• filesystem</text>
+  <text x="142" y="248" class="mono green">OK</text>
+  <text x="166" y="248" class="mono dim">(145ms) — 11 tool(s),</text>
+  <text x="344" y="248" class="mono yellow">~1,680 tokens</text>
+
+  <text x="36" y="270" class="mono white">• postgres-readonly</text>
+  <text x="200" y="270" class="mono green">OK</text>
+  <text x="224" y="270" class="mono dim">(198ms) — 3 tool(s),</text>
+  <text x="394" y="270" class="mono green">~420 tokens</text>
+
+  <!-- Findings Section -->
+  <text x="24" y="302" class="mono bold white">🔍 Audit Findings (5)</text>
+
+  <text x="36" y="326" class="mono bold red">[CRITICAL]</text>
+  <text x="122" y="326" class="mono bold white">SEC-001</text>
+  <text x="184" y="326" class="mono magenta">github</text>
+  <text x="242" y="326" class="mono white">— Hardcoded GitHub Personal Access Token in env.GITHUB_TOKEN</text>
+  <text x="52" y="344" class="mono green">Fix:</text>
+  <text x="90" y="344" class="mono dim">Run `mcp-doctor --fix` to replace with "${GITHUB_TOKEN}" (creates .bak backup)</text>
+
+  <text x="36" y="370" class="mono red">[HIGH]</text>
+  <text x="92" y="370" class="mono bold white">SEC-002</text>
+  <text x="154" y="370" class="mono magenta">github</text>
+  <text x="212" y="370" class="mono white">— Unpinned package "@modelcontextprotocol/server-github" via npx</text>
+
+  <text x="36" y="394" class="mono red">[HIGH]</text>
+  <text x="92" y="394" class="mono bold white">SEC-003</text>
+  <text x="154" y="394" class="mono magenta">filesystem</text>
+  <text x="244" y="394" class="mono white">— Overly broad filesystem path "/" exposed to MCP server</text>
+
+  <text x="36" y="418" class="mono yellow">[MEDIUM]</text>
+  <text x="108" y="418" class="mono bold white">TOK-001</text>
+  <text x="170" y="418" class="mono magenta">github</text>
+  <text x="228" y="418" class="mono white">— High tool-schema token footprint (~5,420 tokens / 26 tools)</text>
+</svg>

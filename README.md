@@ -4,9 +4,15 @@
 
 [English](./README.md) · [简体中文](./README.zh-CN.md)
 
+[![npm version](https://img.shields.io/npm/v/%40asha7771111%2Fmcp-doctor.svg)](https://www.npmjs.com/package/@asha7771111/mcp-doctor)
+[![GitHub stars](https://img.shields.io/github/stars/asha7771111-crypto/mcp-doctor.svg?style=social)](https://github.com/asha7771111-crypto/mcp-doctor/stargazers)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![Node.js >= 18.18](https://img.shields.io/badge/node-%3E%3D18.18-brightgreen.svg)](https://nodejs.org)
 [![Zero Dependencies](https://img.shields.io/badge/dependencies-0-success.svg)](#why-mcp-doctor)
+
+<p align="center">
+  <img src="./assets/demo.svg" alt="mcp-doctor terminal report preview" width="820" />
+</p>
 
 ---
 
