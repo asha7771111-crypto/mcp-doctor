@@ -2,6 +2,13 @@
 
 All notable changes to `mcp-doctor` are documented in this file.
 
+## [0.3.0] - 2026-12-15
+
+### Added
+- **SARIF 2.1.0 output (`--sarif`)** for native GitHub Code Scanning integration.
+- **Markdown report output (`--markdown`)** for PR comments and `$GITHUB_STEP_SUMMARY`.
+- **Reusable Composite GitHub Action (`action.yml`)** so teams can audit MCP configs in CI with `uses: asha7771111-crypto/mcp-doctor@v0.3.0`.
+
 ## [0.2.0] - 2026-12-14
 
 ### Added

@@ -1,8 +1,16 @@
 #!/usr/bin/env node
-import { discoverConfigs, fixConfigFile, formatTerminalReport, runDoctor, SEVERITY_RANK } from './index.js';
+import {
+  discoverConfigs,
+  fixConfigFile,
+  formatMarkdownReport,
+  formatSarifReport,
+  formatTerminalReport,
+  runDoctor,
+  SEVERITY_RANK,
+} from './index.js';
 import type { CliOptions, Severity } from './types.js';
 
-const VERSION = '0.2.0';
+const VERSION = '0.3.0';
 
 const HELP_TEXT = `
 mcp-doctor v${VERSION}
@@ -18,6 +26,8 @@ OPTIONS
       --fix               Safely auto-fix hardcoded secrets (→ \${ENV_VAR}) and http:// URLs (writes .bak)
       --dry-run           Preview --fix changes without modifying files
       --json              Output machine-readable JSON report
+      --sarif             Output SARIF 2.1.0 report for GitHub Code Scanning
+      --markdown          Output Markdown summary table (great for PR comments & CI summaries)
       --fail-on <level>   Exit with code 1 if findings >= level (critical|high|medium|low)
       --demo              Run with realistic sample data to preview the report
       --no-color          Disable ANSI colors
@@ -29,7 +39,8 @@ EXAMPLES
   mcp-doctor --demo
   mcp-doctor --config ./.mcp.json --probe
   mcp-doctor --config ./.mcp.json --fix --dry-run
-  mcp-doctor --config ./.mcp.json --fail-on high --json
+  mcp-doctor --config ./.mcp.json --sarif > mcp-doctor.sarif
+  mcp-doctor --config ./.mcp.json --fail-on high --markdown
 `.trim();
 
 const VALID_SEVERITIES = new Set<Severity>(['critical', 'high', 'medium', 'low', 'info']);
@@ -42,6 +53,8 @@ export function parseArgs(argv: string[]): CliOptions {
     fix: false,
     dryRun: false,
     json: false,
+    sarif: false,
+    markdown: false,
     demo: false,
     noColor: Boolean(process.env.NO_COLOR),
     help: false,
@@ -71,6 +84,12 @@ export function parseArgs(argv: string[]): CliOptions {
         break;
       case '--json':
         opts.json = true;
+        break;
+      case '--sarif':
+        opts.sarif = true;
+        break;
+      case '--markdown':
+        opts.markdown = true;
         break;
       case '--demo':
         opts.demo = true;
@@ -174,7 +193,11 @@ async function main(): Promise<void> {
     demo: opts.demo,
   });
 
-  if (opts.json) {
+  if (opts.sarif) {
+    console.log(JSON.stringify(formatSarifReport(report, VERSION), null, 2));
+  } else if (opts.markdown) {
+    console.log(formatMarkdownReport(report));
+  } else if (opts.json) {
     console.log(JSON.stringify(report, null, 2));
   } else {
     console.log(formatTerminalReport(report, !opts.noColor && Boolean(process.stdout.isTTY)));

@@ -3,7 +3,8 @@ import { buildDemoData } from './demo.js';
 import { discoverConfigs, loadConfigFile, parseMcpConfigObject, stripJsonComments } from './discovery.js';
 import { fixConfigFile, type FixAction, type FixResult } from './fixer.js';
 import { estimateTokens, probeHttpServer, probeServer, probeStdioServer } from './probe.js';
-import { formatTerminalReport } from './reporter.js';
+import { formatMarkdownReport, formatTerminalReport } from './reporter.js';
+import { formatSarifReport } from './sarif.js';
 import type { AuditFinding, DoctorReport, ProbeResult, Severity } from './types.js';
 
 export {
@@ -12,6 +13,8 @@ export {
   discoverConfigs,
   estimateTokens,
   fixConfigFile,
+  formatMarkdownReport,
+  formatSarifReport,
   formatTerminalReport,
   loadConfigFile,
   parseMcpConfigObject,

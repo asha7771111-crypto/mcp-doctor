@@ -73,6 +73,8 @@ export interface CliOptions {
   fix: boolean;
   dryRun: boolean;
   json: boolean;
+  sarif: boolean;
+  markdown: boolean;
   demo: boolean;
   noColor: boolean;
   failOn?: Severity;

@@ -1,0 +1,50 @@
+name: "MCP Doctor Audit"
+description: "Audit Model Context Protocol (MCP) configurations for leaked secrets, unpinned packages, and tool-schema token bloat."
+author: "asha7771111-crypto"
+branding:
+  icon: "shield"
+  color: "blue"
+
+inputs:
+  config:
+    description: "Path to the MCP JSON config file to audit (e.g. ./.mcp.json)"
+    required: false
+    default: ""
+  probe:
+    description: "Set to 'true' to live-probe stdio/HTTP MCP servers for latency and token usage"
+    required: false
+    default: "false"
+  fail-on:
+    description: "Fail the workflow if findings at or above this severity exist (critical|high|medium|low)"
+    required: false
+    default: "high"
+  sarif-output:
+    description: "Optional file path to write a SARIF 2.1.0 report for GitHub Code Scanning"
+    required: false
+    default: ""
+  version:
+    description: "Version of @asha7771111/mcp-doctor to run"
+    required: false
+    default: "latest"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Run mcp-doctor
+      shell: bash
+      run: |
+        ARGS=()
+        if [ -n "${{ inputs.config }}" ]; then
+          ARGS+=(--config "${{ inputs.config }}")
+        fi
+        if [ "${{ inputs.probe }}" = "true" ]; then
+          ARGS+=(--probe)
+        fi
+        if [ -n "${{ inputs.sarif-output }}" ]; then
+          npx -y "@asha7771111/mcp-doctor@${{ inputs.version }}" "${ARGS[@]}" --sarif > "${{ inputs.sarif-output }}"
+        fi
+        npx -y "@asha7771111/mcp-doctor@${{ inputs.version }}" "${ARGS[@]}" --markdown >> "$GITHUB_STEP_SUMMARY" || true
+        if [ -n "${{ inputs.fail-on }}" ]; then
+          ARGS+=(--fail-on "${{ inputs.fail-on }}")
+        fi
+        npx -y "@asha7771111/mcp-doctor@${{ inputs.version }}" "${ARGS[@]}"

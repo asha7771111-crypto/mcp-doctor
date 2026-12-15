@@ -111,9 +111,19 @@ npx @asha7771111/mcp-doctor --config ./.mcp.json --fail-on high --json
 
 ## GitHub Actions CI Example
 
+Use the built-in Composite GitHub Action (posts a Markdown summary to `$GITHUB_STEP_SUMMARY` and optionally exports SARIF 2.1.0 for GitHub Code Scanning):
+
 ```yaml
-- name: Audit MCP configuration
-  run: npx @asha7771111/mcp-doctor --config ./.mcp.json --fail-on high
+- uses: asha7771111-crypto/mcp-doctor@v0.3.0
+  with:
+    config: ./.mcp.json
+    fail-on: high
+    sarif-output: mcp-doctor.sarif
+
+- uses: github/codeql-action/upload-sarif@v3
+  if: always()
+  with:
+    sarif_file: mcp-doctor.sarif
 ```
 
 ---

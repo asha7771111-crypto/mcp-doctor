@@ -9,6 +9,8 @@ import {
   calculateHealthScore,
   estimateTokens,
   fixConfigFile,
+  formatMarkdownReport,
+  formatSarifReport,
   formatTerminalReport,
   loadConfigFile,
   probeHttpServer,
@@ -264,4 +266,31 @@ test('fixConfigFile safely redacts secrets, upgrades http URLs, and creates a ba
   assert.equal(updated.mcpServers.remote.headers.Authorization, 'Bearer ${AUTHORIZATION}');
 
   fs.rmSync(tmpDir, { recursive: true, force: true });
+});
+
+test('formatSarifReport emits valid SARIF 2.1.0 structure and formatMarkdownReport emits table', async () => {
+  const report = await runDoctor({ demo: true });
+
+  const sarif = formatSarifReport(report, '0.3.0') as {
+    version: string;
+    runs: Array<{
+      tool: { driver: { name: string; version: string; rules: Array<{ id: string }> } };
+      results: Array<{ ruleId: string; level: string }>;
+    }>;
+  };
+  assert.equal(sarif.version, '2.1.0');
+  assert.equal(sarif.runs.length, 1);
+  assert.equal(sarif.runs[0].tool.driver.name, 'mcp-doctor');
+  assert.ok(sarif.runs[0].tool.driver.rules.length >= 4);
+  assert.equal(sarif.runs[0].results.length, report.findings.length);
+  assert.ok(sarif.runs[0].results.some((r) => r.ruleId === 'SEC-001' && r.level === 'error'));
+
+  const md = formatMarkdownReport(report);
+  assert.ok(md.includes('## 🩺 mcp-doctor Audit Report'));
+  assert.ok(md.includes('| Severity | Rule | Server | Issue | Fix |'));
+  assert.ok(md.includes('SEC-001'));
+
+  const cliOpts = parseArgs(['--sarif', '--markdown', '--demo']);
+  assert.equal(cliOpts.sarif, true);
+  assert.equal(cliOpts.markdown, true);
 });

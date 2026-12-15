@@ -157,3 +157,40 @@ export function formatTerminalReport(report: DoctorReport, useColor = true): str
   lines.push('');
   return lines.join('\n');
 }
+
+export function formatMarkdownReport(report: DoctorReport): string {
+  const lines: string[] = [];
+  lines.push('## 🩺 mcp-doctor Audit Report');
+  lines.push('');
+  lines.push(
+    `**Health Score:** \`${report.score}/100\` (**Grade ${report.grade}**) · **Configs:** ${report.configsScanned} · **Servers:** ${report.serversFound} · **Mode:** \`${report.mode}\``,
+  );
+  lines.push(
+    `**Findings:** ${report.summary.critical} critical · ${report.summary.high} high · ${report.summary.medium} medium · ${report.summary.low} low`,
+  );
+  if (report.totalEstimatedTokens > 0) {
+    lines.push(
+      `**Estimated Context Cost:** ~${report.totalEstimatedTokens.toLocaleString()} tokens/turn across probed MCP servers`,
+    );
+  }
+  lines.push('');
+
+  if (report.findings.length === 0) {
+    lines.push('✅ **No issues found.** Your MCP configuration looks healthy.');
+    lines.push('');
+    return lines.join('\n');
+  }
+
+  lines.push('| Severity | Rule | Server | Issue | Fix |');
+  lines.push('| --- | --- | --- | --- | --- |');
+  const order: Record<Severity, number> = { critical: 0, high: 1, medium: 2, low: 3, info: 4 };
+  const sorted = [...report.findings].sort((a, b) => order[a.severity] - order[b.severity]);
+  for (const f of sorted) {
+    const esc = (s: string) => s.replace(/\|/g, '\\|').replace(/\n/g, ' ');
+    lines.push(
+      `| **${f.severity.toUpperCase()}** | \`${f.ruleId}\` | \`${esc(f.serverName)}\` | ${esc(f.title)} | ${esc(f.remediation)} |`,
+    );
+  }
+  lines.push('');
+  return lines.join('\n');
+}
