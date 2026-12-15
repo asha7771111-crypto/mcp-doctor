@@ -2,6 +2,13 @@
 
 All notable changes to `mcp-doctor` are documented in this file.
 
+## [0.4.0] - 2026-12-15
+
+### Added
+- **Stdio MCP Server mode (`--mcp`)**: Run `mcp-doctor` itself as a zero-dependency MCP server exposing `audit_mcp_configs` and `mcp_doctor_markdown_report` tools directly inside Claude Desktop, Claude Code, Cursor, or Codex CLI.
+- **MCP Registry manifest (`server.json`)** for official MCP Registry discovery.
+- Self-probe integration test verifying `mcp-doctor --mcp` JSON-RPC 2.0 handshake and tool schemas.
+
 ## [0.3.0] - 2026-12-15
 
 ### Added

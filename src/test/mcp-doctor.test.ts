@@ -294,3 +294,22 @@ test('formatSarifReport emits valid SARIF 2.1.0 structure and formatMarkdownRepo
   assert.equal(cliOpts.sarif, true);
   assert.equal(cliOpts.markdown, true);
 });
+
+test('mcp-doctor --mcp serves valid JSON-RPC 2.0 MCP tools and passes self-probe', async () => {
+  const cliDistPath = path.resolve(import.meta.dirname, '..', 'cli.js');
+  const result = await probeStdioServer(
+    {
+      name: 'mcp-doctor-self',
+      sourceFile: 'self',
+      client: 'Test',
+      transport: 'stdio',
+      command: process.execPath,
+      args: [cliDistPath, '--mcp'],
+      raw: {},
+    },
+    3000,
+  );
+  assert.equal(result.status, 'ok');
+  assert.equal(result.toolCount, 2);
+  assert.ok(result.heaviestTools?.some((t) => t.name === 'audit_mcp_configs'));
+});

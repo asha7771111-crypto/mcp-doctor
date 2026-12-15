@@ -7,10 +7,11 @@ import {
   formatTerminalReport,
   runDoctor,
   SEVERITY_RANK,
+  startMcpServer,
 } from './index.js';
 import type { CliOptions, Severity } from './types.js';
 
-const VERSION = '0.3.0';
+const VERSION = '0.4.0';
 
 const HELP_TEXT = `
 mcp-doctor v${VERSION}
@@ -28,6 +29,7 @@ OPTIONS
       --json              Output machine-readable JSON report
       --sarif             Output SARIF 2.1.0 report for GitHub Code Scanning
       --markdown          Output Markdown summary table (great for PR comments & CI summaries)
+      --mcp               Run mcp-doctor itself as a stdio MCP server
       --fail-on <level>   Exit with code 1 if findings >= level (critical|high|medium|low)
       --demo              Run with realistic sample data to preview the report
       --no-color          Disable ANSI colors
@@ -55,6 +57,7 @@ export function parseArgs(argv: string[]): CliOptions {
     json: false,
     sarif: false,
     markdown: false,
+    mcp: false,
     demo: false,
     noColor: Boolean(process.env.NO_COLOR),
     help: false,
@@ -90,6 +93,9 @@ export function parseArgs(argv: string[]): CliOptions {
         break;
       case '--markdown':
         opts.markdown = true;
+        break;
+      case '--mcp':
+        opts.mcp = true;
         break;
       case '--demo':
         opts.demo = true;
@@ -152,6 +158,11 @@ async function main(): Promise<void> {
 
   if (opts.version) {
     console.log(VERSION);
+    return;
+  }
+
+  if (opts.mcp) {
+    startMcpServer();
     return;
   }
 

@@ -1,0 +1,26 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.asha7771111-crypto/mcp-doctor",
+  "description": "Zero-dependency MCP security auditor, config diagnostics, and token-budget probe (CLI, GitHub Action, and stdio MCP server).",
+  "repository": {
+    "url": "https://github.com/asha7771111-crypto/mcp-doctor",
+    "source": "github"
+  },
+  "version": "0.4.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@asha7771111/mcp-doctor",
+      "version": "0.4.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "named",
+          "name": "--mcp"
+        }
+      ]
+    }
+  ]
+}

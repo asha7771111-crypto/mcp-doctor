@@ -115,6 +115,25 @@ npx @asha7771111/mcp-doctor --config ./.mcp.json --fail-on high --json
 
 ---
 
+## Use as an MCP Server (`--mcp`)
+
+You can also run `mcp-doctor` itself as a zero-dependency stdio MCP server inside Claude Desktop, Cursor, or Codex CLI:
+
+```json
+{
+  "mcpServers": {
+    "mcp-doctor": {
+      "command": "npx",
+      "args": ["-y", "@asha7771111/mcp-doctor@0.4.0", "--mcp"]
+    }
+  }
+}
+```
+
+It exposes two tools: `audit_mcp_configs` and `mcp_doctor_markdown_report`.
+
+---
+
 ## GitHub Actions CI Example
 
 Use the built-in Composite GitHub Action (posts a Markdown summary to `$GITHUB_STEP_SUMMARY` and optionally exports SARIF 2.1.0 for GitHub Code Scanning):
