@@ -9,6 +9,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![Node.js >= 18.18](https://img.shields.io/badge/node-%3E%3D18.18-brightgreen.svg)](https://nodejs.org)
 [![Zero Dependencies](https://img.shields.io/badge/dependencies-0-success.svg)](#why-mcp-doctor)
+[![M8ven Score](https://m8ven.ai/badge/mcp/asha7771111-crypto/mcp-doctor)](https://m8ven.ai/mcp/asha7771111-crypto/mcp-doctor?s=readme)
 
 <p align="center">
   <img src="./assets/demo.svg" alt="mcp-doctor terminal report preview" width="820" />
