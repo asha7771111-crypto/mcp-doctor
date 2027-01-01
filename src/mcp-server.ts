@@ -6,7 +6,7 @@ const SERVER_INFO = {
   version: '0.4.0',
 };
 
-const TOOLS = [
+export const MCP_TOOLS = [
   {
     name: 'audit_mcp_configs',
     description:
@@ -20,7 +20,8 @@ const TOOLS = [
         },
         probe: {
           type: 'boolean',
-          description: 'Set true to live-probe stdio & Streamable HTTP MCP servers for latency and token footprint.',
+          description:
+            'Set true to live-probe stdio & Streamable HTTP MCP servers for latency and token footprint. Probing launches the configured server processes and sends network requests to the configured endpoints.',
         },
         demo: {
           type: 'boolean',
@@ -28,6 +29,15 @@ const TOOLS = [
         },
       },
       additionalProperties: false,
+    },
+    annotations: {
+      // probe=true launches configured server processes and sends network
+      // requests, so this is not read-only or closed-world even though the
+      // audit itself never modifies configuration files.
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: false,
+      openWorldHint: true,
     },
   },
   {
@@ -47,6 +57,14 @@ const TOOLS = [
         },
       },
       additionalProperties: false,
+    },
+    annotations: {
+      // Probing is hard-disabled for this tool: it only reads local config
+      // files and returns Markdown text without writing anything.
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
     },
   },
 ];
@@ -92,7 +110,7 @@ async function handleRequest(msg: JsonRpcRequest): Promise<void> {
     sendResponse({
       jsonrpc: '2.0',
       id,
-      result: { tools: TOOLS },
+      result: { tools: MCP_TOOLS },
     });
     return;
   }

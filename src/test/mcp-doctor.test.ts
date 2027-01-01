@@ -13,6 +13,7 @@ import {
   formatSarifReport,
   formatTerminalReport,
   loadConfigFile,
+  MCP_TOOLS,
   probeHttpServer,
   probeStdioServer,
   runDoctor,
@@ -312,4 +313,26 @@ test('mcp-doctor --mcp serves valid JSON-RPC 2.0 MCP tools and passes self-probe
   assert.equal(result.status, 'ok');
   assert.equal(result.toolCount, 2);
   assert.ok(result.heaviestTools?.some((t) => t.name === 'audit_mcp_configs'));
+});
+
+test('MCP tools declare accurate annotation hints', () => {
+  const audit = MCP_TOOLS.find((t) => t.name === 'audit_mcp_configs');
+  const report = MCP_TOOLS.find((t) => t.name === 'mcp_doctor_markdown_report');
+  assert.ok(audit);
+  assert.ok(report);
+  // probe=true launches configured server processes and sends network
+  // requests, so the audit tool is neither read-only nor closed-world.
+  assert.deepEqual(audit.annotations, {
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: false,
+    openWorldHint: true,
+  });
+  // The report tool hard-disables probing and only reads local configs.
+  assert.deepEqual(report.annotations, {
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+  });
 });

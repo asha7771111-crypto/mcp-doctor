@@ -2,7 +2,7 @@ import { auditConfigs, calculateHealthScore, SEVERITY_RANK } from './auditor.js'
 import { buildDemoData } from './demo.js';
 import { discoverConfigs, loadConfigFile, parseMcpConfigObject, stripJsonComments } from './discovery.js';
 import { fixConfigFile, type FixAction, type FixResult } from './fixer.js';
-import { startMcpServer } from './mcp-server.js';
+import { MCP_TOOLS, startMcpServer } from './mcp-server.js';
 import { estimateTokens, probeHttpServer, probeServer, probeStdioServer } from './probe.js';
 import { formatMarkdownReport, formatTerminalReport } from './reporter.js';
 import { formatSarifReport } from './sarif.js';
@@ -18,6 +18,7 @@ export {
   formatSarifReport,
   formatTerminalReport,
   loadConfigFile,
+  MCP_TOOLS,
   parseMcpConfigObject,
   probeHttpServer,
   probeServer,
