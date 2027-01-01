@@ -2,7 +2,7 @@
 
 All notable changes to `mcp-doctor` are documented in this file.
 
-## [Unreleased]
+## [0.5.0] - 2027-01-01
 
 ### Added
 - **Shareable health-check card (`--card`)**: compact screenshot-friendly summary with score, findings, context cost, and top issues.

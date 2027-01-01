@@ -3,7 +3,7 @@ import { formatMarkdownReport, runDoctor } from './index.js';
 
 const SERVER_INFO = {
   name: 'mcp-doctor',
-  version: '0.4.0',
+  version: '0.5.0',
 };
 
 export const MCP_TOOLS = [

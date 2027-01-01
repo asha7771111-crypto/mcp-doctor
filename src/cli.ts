@@ -12,7 +12,7 @@ import {
 } from './index.js';
 import type { CliOptions, Severity } from './types.js';
 
-const VERSION = '0.4.0';
+const VERSION = '0.5.0';
 
 const HELP_TEXT = `
 mcp-doctor v${VERSION}
