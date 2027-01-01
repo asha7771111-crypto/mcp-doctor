@@ -10,6 +10,7 @@ import {
   estimateTokens,
   fixConfigFile,
   formatMarkdownReport,
+  formatShareCard,
   formatSarifReport,
   formatTerminalReport,
   loadConfigFile,
@@ -335,4 +336,17 @@ test('MCP tools declare accurate annotation hints', () => {
     idempotentHint: true,
     openWorldHint: false,
   });
+});
+
+
+test('formatShareCard renders a compact shareable card with feedback link', async () => {
+  const report = await runDoctor({ demo: true });
+  const card = formatShareCard(report);
+  assert.ok(card.includes('mcp-doctor — MCP config health check'));
+  assert.ok(card.includes(`Health Score  ${report.score}/100`));
+  assert.ok(card.includes('Top issues:'));
+  assert.ok(card.includes('npx @asha7771111/mcp-doctor --card'));
+  assert.ok(card.includes('github.com/asha7771111-crypto/mcp-doctor/issues'));
+  const opts = parseArgs(['--card']);
+  assert.equal(opts.card, true);
 });

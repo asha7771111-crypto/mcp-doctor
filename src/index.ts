@@ -4,7 +4,7 @@ import { discoverConfigs, loadConfigFile, parseMcpConfigObject, stripJsonComment
 import { fixConfigFile, type FixAction, type FixResult } from './fixer.js';
 import { MCP_TOOLS, startMcpServer } from './mcp-server.js';
 import { estimateTokens, probeHttpServer, probeServer, probeStdioServer } from './probe.js';
-import { formatMarkdownReport, formatTerminalReport } from './reporter.js';
+import { formatMarkdownReport, formatShareCard, formatTerminalReport } from './reporter.js';
 import { formatSarifReport } from './sarif.js';
 import type { AuditFinding, DoctorReport, ProbeResult, Severity } from './types.js';
 
@@ -15,6 +15,7 @@ export {
   estimateTokens,
   fixConfigFile,
   formatMarkdownReport,
+  formatShareCard,
   formatSarifReport,
   formatTerminalReport,
   loadConfigFile,

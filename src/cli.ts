@@ -3,6 +3,7 @@ import {
   discoverConfigs,
   fixConfigFile,
   formatMarkdownReport,
+  formatShareCard,
   formatSarifReport,
   formatTerminalReport,
   runDoctor,
@@ -29,6 +30,7 @@ OPTIONS
       --json              Output machine-readable JSON report
       --sarif             Output SARIF 2.1.0 report for GitHub Code Scanning
       --markdown          Output Markdown summary table (great for PR comments & CI summaries)
+      --card              Output a compact shareable health-check card (screenshot-friendly)
       --mcp               Run mcp-doctor itself as a stdio MCP server
       --fail-on <level>   Exit with code 1 if findings >= level (critical|high|medium|low)
       --demo              Run with realistic sample data to preview the report
@@ -57,6 +59,7 @@ export function parseArgs(argv: string[]): CliOptions {
     json: false,
     sarif: false,
     markdown: false,
+    card: false,
     mcp: false,
     demo: false,
     noColor: Boolean(process.env.NO_COLOR),
@@ -93,6 +96,9 @@ export function parseArgs(argv: string[]): CliOptions {
         break;
       case '--markdown':
         opts.markdown = true;
+        break;
+      case '--card':
+        opts.card = true;
         break;
       case '--mcp':
         opts.mcp = true;
@@ -206,6 +212,8 @@ async function main(): Promise<void> {
 
   if (opts.sarif) {
     console.log(JSON.stringify(formatSarifReport(report, VERSION), null, 2));
+  } else if (opts.card) {
+    console.log(formatShareCard(report));
   } else if (opts.markdown) {
     console.log(formatMarkdownReport(report));
   } else if (opts.json) {

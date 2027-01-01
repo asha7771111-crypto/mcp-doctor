@@ -2,6 +2,15 @@
 
 All notable changes to `mcp-doctor` are documented in this file.
 
+## [Unreleased]
+
+### Added
+- **Shareable health-check card (`--card`)**: compact screenshot-friendly summary with score, findings, context cost, and top issues.
+- Terminal report footer now links to the issue tracker for unexpected findings.
+
+### Fixed
+- MCP tool annotations (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`) declared for both tools.
+
 ## [0.4.0] - 2026-12-15
 
 ### Added

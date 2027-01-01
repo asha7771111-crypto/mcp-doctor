@@ -155,6 +155,47 @@ export function formatTerminalReport(report: DoctorReport, useColor = true): str
   }
 
   lines.push('');
+  lines.push(
+    `${c.dim}Found something unexpected? Tell us: https://github.com/asha7771111-crypto/mcp-doctor/issues${c.reset}`,
+  );
+  lines.push(`${c.dim}Share your result: mcp-doctor --card${c.reset}`);
+  lines.push('');
+  return lines.join('\n');
+}
+
+export function formatShareCard(report: DoctorReport): string {
+  const width = 72;
+  const line = (s = '') => `│ ${s.padEnd(width - 2).slice(0, width - 2)} │`;
+  const lines: string[] = [];
+  lines.push(`╭${'─'.repeat(width)}╮`);
+  lines.push(line('🩺 mcp-doctor — MCP config health check'));
+  lines.push(`├${'─'.repeat(width)}┤`);
+  lines.push(line(`Health Score  ${report.score}/100 (Grade ${report.grade})  ${progressBar(report.score)}`));
+  lines.push(line(`Servers       ${report.serversFound} across ${report.configsScanned} config(s)`));
+  lines.push(
+    line(
+      `Findings      ${report.summary.critical} critical · ${report.summary.high} high · ${report.summary.medium} medium · ${report.summary.low} low`,
+    ),
+  );
+  if (report.totalEstimatedTokens > 0) {
+    lines.push(line(`Context cost  ~${report.totalEstimatedTokens.toLocaleString()} tokens/turn (probed schemas)`));
+  }
+  const order: Record<Severity, number> = { critical: 0, high: 1, medium: 2, low: 3, info: 4 };
+  const top = [...report.findings].sort((a, b) => order[a.severity] - order[b.severity]).slice(0, 3);
+  if (top.length > 0) {
+    lines.push(line(''));
+    lines.push(line('Top issues:'));
+    for (const f of top) {
+      lines.push(line(`• [${f.severity.toUpperCase()}] ${f.serverName}: ${f.title}`));
+    }
+  } else {
+    lines.push(line(''));
+    lines.push(line('✅ No issues found. Configuration looks healthy.'));
+  }
+  lines.push(`├${'─'.repeat(width)}┤`);
+  lines.push(line('npx @asha7771111/mcp-doctor --card'));
+  lines.push(line('Unexpected finding? github.com/asha7771111-crypto/mcp-doctor/issues'));
+  lines.push(`╰${'─'.repeat(width)}╯`);
   return lines.join('\n');
 }
 

@@ -75,6 +75,7 @@ export interface CliOptions {
   json: boolean;
   sarif: boolean;
   markdown: boolean;
+  card: boolean;
   mcp: boolean;
   demo: boolean;
   noColor: boolean;

@@ -46,6 +46,9 @@ npx @asha7771111/mcp-doctor --config ./.mcp.json --fix --dry-run
 # Apply auto-fixes (automatically creates a .bak backup)
 npx @asha7771111/mcp-doctor --config ./.mcp.json --fix
 
+# Print a compact shareable health-check card (screenshot-friendly)
+npx @asha7771111/mcp-doctor --card
+
 # Use as a CI gate (exit code 1 if any high/critical findings exist)
 npx @asha7771111/mcp-doctor --config ./.mcp.json --fail-on high --json
 ```
