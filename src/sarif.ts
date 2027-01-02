@@ -67,6 +67,12 @@ const RULE_CATALOG: Record<string, { name: string; shortDescription: string; hel
     shortDescription: 'Duplicate MCP server name across configurations',
     helpText: 'Consolidate duplicate server definitions or use distinct names to avoid shadowing.',
   },
+  'CFG-004': {
+    name: 'HardcodedHomePath',
+    shortDescription: 'Personal home-directory path hardcoded in MCP configuration',
+    helpText:
+      'Replace absolute /Users/<name>/ or /home/<name>/ paths with a relative path, ${workspaceFolder}, or an environment variable so the config works on other machines.',
+  },
 };
 
 function toRelativeUri(filePath: string, cwd = process.cwd()): string {

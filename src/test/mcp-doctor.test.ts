@@ -350,3 +350,19 @@ test('formatShareCard renders a compact shareable card with feedback link', asyn
   const opts = parseArgs(['--card']);
   assert.equal(opts.card, true);
 });
+
+test('CFG-004 flags hardcoded home paths and SEC-002 fix strips @latest', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mcp-doctor-home-'));
+  const cfgPath = path.join(tmpDir, '.mcp.json');
+  fs.writeFileSync(cfgPath, JSON.stringify({ mcpServers: {
+    local: { command: 'uv', args: ['run', 'python', '/Users/someone/workspace/server.py'] },
+    unpinned: { command: 'npx', args: ['chrome-devtools-mcp@latest'] },
+  }}));
+  const loaded = loadConfigFile(cfgPath, 'Test');
+  const findings = auditConfigs([loaded], { skipCommandCheck: true });
+  assert.ok(findings.some((f) => f.ruleId === 'CFG-004' && f.serverName === 'local'));
+  const sec002 = findings.find((f) => f.ruleId === 'SEC-002');
+  assert.ok(sec002 && sec002.remediation.includes('"chrome-devtools-mcp@1.2.3"'));
+  assert.ok(sec002 && !sec002.remediation.includes('@latest@'));
+  fs.rmSync(tmpDir, { recursive: true, force: true });
+});

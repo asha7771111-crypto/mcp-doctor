@@ -145,8 +145,8 @@ function checkUnpinnedExecution(server: McpServerConfig, findings: AuditFinding[
       detail: `Running "${baseCmd} ${pkgArg}" without a pinned version automatically fetches the latest registry release on startup, exposing your machine to supply-chain attacks or breaking updates.`,
       remediation:
         baseCmd === 'uvx'
-          ? `Pin an exact version, e.g. "${pkgArg}==1.2.3".`
-          : `Pin an exact version, e.g. "${pkgArg}@1.2.3".`,
+          ? `Pin an exact version, e.g. "${pkgArg.replace(/@(?:latest|next)$/, '')}==1.2.3".`
+          : `Pin an exact version, e.g. "${pkgArg.replace(/@(?:latest|next)$/, '')}@1.2.3".`,
     });
   }
 }
@@ -255,6 +255,33 @@ function checkCommandAvailability(server: McpServerConfig, findings: AuditFindin
   }
 }
 
+const HOME_PATH_REGEX = /(?:^|[\s"'=:(])(\/(?:Users|home)\/[^/\s"']+\/|[A-Za-z]:\\Users\\[^\\\s"']+\\)/;
+
+function checkHardcodedHomePaths(server: McpServerConfig, findings: AuditFinding[]): void {
+  const values: Array<{ location: string; value: string }> = [];
+  if (server.command) values.push({ location: 'command', value: server.command });
+  (server.args ?? []).forEach((arg, idx) => values.push({ location: `args[${idx}]`, value: arg }));
+  if (server.env) {
+    for (const [k, v] of Object.entries(server.env)) values.push({ location: `env.${k}`, value: v });
+  }
+  for (const item of values) {
+    const match = HOME_PATH_REGEX.exec(item.value);
+    if (match) {
+      findings.push({
+        ruleId: 'CFG-004',
+        severity: 'high',
+        serverName: server.name,
+        sourceFile: server.sourceFile,
+        title: `Hardcoded personal home path in ${item.location}`,
+        detail: `"${item.location}" contains "${match[1]}...", a path tied to one person's machine. Anyone else cloning this config gets a broken server, and the username leaks if the file is committed.`,
+        remediation:
+          'Use a relative path, ${workspaceFolder}, or an environment variable instead of an absolute home-directory path.',
+      });
+      return;
+    }
+  }
+}
+
 export function auditConfigs(
   configs: DiscoveredConfig[],
   options: { skipCommandCheck?: boolean } = {},
@@ -296,6 +323,7 @@ export function auditConfigs(
       checkUnpinnedExecution(server, findings);
       checkBroadPermissions(server, findings);
       checkInsecureTransport(server, findings);
+      checkHardcodedHomePaths(server, findings);
       if (!options.skipCommandCheck) {
         checkCommandAvailability(server, findings);
       }
